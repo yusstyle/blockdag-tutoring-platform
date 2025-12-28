@@ -1,0 +1,194 @@
+import { ethers } from 'ethers';
+
+// Contract ABI - TutoringPlatform
+const TUTORING_PLATFORM_ABI = [
+  {"inputs":[{"internalType":"address","name":"_user","type":"address"}],"name":"blockUser","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_sessionId","type":"uint256"},{"internalType":"string","name":"_reason","type":"string"}],"name":"cancelSession","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_sessionId","type":"uint256"},{"internalType":"bytes32","name":"_contentHash","type":"bytes32"}],"name":"completeSession","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"address","name":"_tutor","type":"address"},{"internalType":"string","name":"_subject","type":"string"},{"internalType":"uint256","name":"_duration","type":"uint256"},{"internalType":"uint256","name":"_fee","type":"uint256"},{"internalType":"string","name":"_meetingLink","type":"string"}],"name":"createSession","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"emergencyPause","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"address","name":"_dagTokenAddress","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"sessionId","type":"uint256"},{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"PaymentProcessed","type":"event"},
+  {"inputs":[{"internalType":"enum TutoringPlatform.UserRole","name":"_role","type":"uint8"},{"internalType":"string","name":"_metadataURI","type":"string"}],"name":"registerUser","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"sessionId","type":"uint256"},{"indexed":true,"internalType":"address","name":"reviewer","type":"address"},{"indexed":false,"internalType":"uint256","name":"rating","type":"uint256"}],"name":"ReviewSubmitted","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"sessionId","type":"uint256"},{"indexed":false,"internalType":"string","name":"reason","type":"string"}],"name":"SessionCancelled","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"sessionId","type":"uint256"},{"indexed":true,"internalType":"address","name":"completedBy","type":"address"}],"name":"SessionCompleted","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"sessionId","type":"uint256"},{"indexed":true,"internalType":"address","name":"student","type":"address"},{"indexed":true,"internalType":"address","name":"tutor","type":"address"},{"indexed":false,"internalType":"uint256","name":"fee","type":"uint256"}],"name":"SessionCreated","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"sessionId","type":"uint256"}],"name":"SessionStarted","type":"event"},
+  {"inputs":[{"internalType":"uint256","name":"_fee","type":"uint256"}],"name":"setMinSessionFee","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_feePercentage","type":"uint256"}],"name":"setPlatformFee","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_sessionId","type":"uint256"}],"name":"startSession","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_sessionId","type":"uint256"},{"internalType":"uint256","name":"_rating","type":"uint256"},{"internalType":"string","name":"_comment","type":"string"}],"name":"submitReview","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"address","name":"_user","type":"address"}],"name":"unblockUser","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"string","name":"_metadataURI","type":"string"}],"name":"updateUserMetadata","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"blocker","type":"address"},{"indexed":true,"internalType":"address","name":"blocked","type":"address"}],"name":"UserBlocked","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"enum TutoringPlatform.UserRole","name":"role","type":"uint8"}],"name":"UserRegistered","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"blocker","type":"address"},{"indexed":true,"internalType":"address","name":"unblocked","type":"address"}],"name":"UserUnblocked","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"}],"name":"UserVerified","type":"event"},
+  {"inputs":[],"name":"verifyUser","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_amount","type":"uint256"}],"name":"withdrawPlatformFees","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"dagToken","outputs":[{"internalType":"contract IERC20","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_sessionId","type":"uint256"}],"name":"getSessionDetails","outputs":[{"components":[{"internalType":"uint256","name":"sessionId","type":"uint256"},{"internalType":"address","name":"student","type":"address"},{"internalType":"address","name":"tutor","type":"address"},{"internalType":"string","name":"subject","type":"string"},{"internalType":"uint256","name":"duration","type":"uint256"},{"internalType":"uint256","name":"fee","type":"uint256"},{"internalType":"enum TutoringPlatform.SessionStatus","name":"status","type":"uint8"},{"internalType":"uint256","name":"startTime","type":"uint256"},{"internalType":"uint256","name":"endTime","type":"uint256"},{"internalType":"string","name":"meetingLink","type":"string"},{"internalType":"bytes32","name":"contentHash","type":"bytes32"}],"internalType":"struct TutoringPlatform.TutoringSession","name":"","type":"tuple"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"_sessionId","type":"uint256"}],"name":"getSessionReviews","outputs":[{"components":[{"internalType":"uint256","name":"rating","type":"uint256"},{"internalType":"string","name":"comment","type":"string"},{"internalType":"address","name":"reviewer","type":"address"},{"internalType":"uint256","name":"timestamp","type":"uint256"}],"internalType":"struct TutoringPlatform.Review[]","name":"","type":"tuple[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"_user","type":"address"}],"name":"getUserInfo","outputs":[{"components":[{"internalType":"address","name":"walletAddress","type":"address"},{"internalType":"enum TutoringPlatform.UserRole","name":"role","type":"uint8"},{"internalType":"uint256","name":"rating","type":"uint256"},{"internalType":"uint256","name":"totalSessions","type":"uint256"},{"internalType":"uint256","name":"balance","type":"uint256"},{"internalType":"bool","name":"isVerified","type":"bool"},{"internalType":"string","name":"metadataURI","type":"string"}],"internalType":"struct TutoringPlatform.User","name":"","type":"tuple"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"_tutor","type":"address"}],"name":"getUserRating","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"_user","type":"address"}],"name":"getUserSessions","outputs":[{"internalType":"uint256[]","name":"","type":"uint256[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"","type":"address"},{"internalType":"address","name":"","type":"address"}],"name":"isBlocked","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"minSessionFee","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"platformFeePercentage","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"sessionCounter","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"","type":"uint256"},{"internalType":"uint256","name":"","type":"uint256"}],"name":"sessionReviews","outputs":[{"internalType":"uint256","name":"rating","type":"uint256"},{"internalType":"string","name":"comment","type":"string"},{"internalType":"address","name":"reviewer","type":"address"},{"internalType":"uint256","name":"timestamp","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"sessions","outputs":[{"internalType":"uint256","name":"sessionId","type":"uint256"},{"internalType":"address","name":"student","type":"address"},{"internalType":"address","name":"tutor","type":"address"},{"internalType":"string","name":"subject","type":"string"},{"internalType":"uint256","name":"duration","type":"uint256"},{"internalType":"uint256","name":"fee","type":"uint256"},{"internalType":"enum TutoringPlatform.SessionStatus","name":"status","type":"uint8"},{"internalType":"uint256","name":"startTime","type":"uint256"},{"internalType":"uint256","name":"endTime","type":"uint256"},{"internalType":"string","name":"meetingLink","type":"string"},{"internalType":"bytes32","name":"contentHash","type":"bytes32"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"totalEscrowBalance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"users","outputs":[{"internalType":"address","name":"walletAddress","type":"address"},{"internalType":"enum TutoringPlatform.UserRole","name":"role","type":"uint8"},{"internalType":"uint256","name":"rating","type":"uint256"},{"internalType":"uint256","name":"totalSessions","type":"uint256"},{"internalType":"uint256","name":"balance","type":"uint256"},{"internalType":"bool","name":"isVerified","type":"bool"},{"internalType":"string","name":"metadataURI","type":"string"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"address","name":"","type":"address"},{"internalType":"uint256","name":"","type":"uint256"}],"name":"userSessions","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+];
+
+// UserRole enum mapping (0=NONE, 1=STUDENT, 2=TUTOR, 3=BOTH)
+export const UserRoleMap = {
+  STUDENT: 1,
+  TUTOR: 2,
+  BOTH: 3,
+  NONE: 0,
+};
+
+// SessionStatus enum mapping (0=PENDING, 1=ACTIVE, 2=COMPLETED, 3=CANCELLED)
+export const SessionStatusMap = {
+  PENDING: 0,
+  ACTIVE: 1,
+  COMPLETED: 2,
+  CANCELLED: 3,
+};
+
+const reverseSessionStatusMap: Record<number, string> = {
+  0: 'PENDING',
+  1: 'ACTIVE',
+  2: 'COMPLETED',
+  3: 'CANCELLED',
+};
+
+const reverseUserRoleMap: Record<number, string> = {
+  0: 'NONE',
+  1: 'STUDENT',
+  2: 'TUTOR',
+  3: 'BOTH',
+};
+
+export class TutoringPlatformContract {
+  private contract: ethers.Contract;
+  private provider: ethers.JsonRpcProvider;
+
+  constructor(contractAddress: string, rpcUrl: string) {
+    this.provider = new ethers.JsonRpcProvider(rpcUrl);
+    this.contract = new ethers.Contract(contractAddress, TUTORING_PLATFORM_ABI, this.provider);
+  }
+
+  // Get user info from contract
+  async getUserInfo(walletAddress: string) {
+    try {
+      const userInfo = await this.contract.getUserInfo(walletAddress);
+      return {
+        walletAddress: userInfo.walletAddress,
+        role: reverseUserRoleMap[userInfo.role],
+        rating: userInfo.rating.toString(),
+        totalSessions: userInfo.totalSessions.toString(),
+        balance: userInfo.balance.toString(),
+        isVerified: userInfo.isVerified,
+        metadataURI: userInfo.metadataURI,
+      };
+    } catch (error) {
+      console.error('Error fetching user info:', error);
+      throw error;
+    }
+  }
+
+  // Get user sessions
+  async getUserSessions(walletAddress: string) {
+    try {
+      const sessionIds = await this.contract.getUserSessions(walletAddress);
+      return sessionIds.map((id: any) => id.toString());
+    } catch (error) {
+      console.error('Error fetching user sessions:', error);
+      throw error;
+    }
+  }
+
+  // Get session details
+  async getSessionDetails(sessionId: string) {
+    try {
+      const session = await this.contract.getSessionDetails(sessionId);
+      return {
+        sessionId: session.sessionId.toString(),
+        student: session.student,
+        tutor: session.tutor,
+        subject: session.subject,
+        duration: session.duration.toString(),
+        fee: session.fee.toString(),
+        status: reverseSessionStatusMap[session.status],
+        startTime: session.startTime.toString(),
+        endTime: session.endTime.toString(),
+        meetingLink: session.meetingLink,
+        contentHash: session.contentHash,
+      };
+    } catch (error) {
+      console.error('Error fetching session details:', error);
+      throw error;
+    }
+  }
+
+  // Get session reviews
+  async getSessionReviews(sessionId: string) {
+    try {
+      const reviews = await this.contract.getSessionReviews(sessionId);
+      return reviews.map((review: any) => ({
+        rating: review.rating.toString(),
+        comment: review.comment,
+        reviewer: review.reviewer,
+        timestamp: review.timestamp.toString(),
+      }));
+    } catch (error) {
+      console.error('Error fetching session reviews:', error);
+      throw error;
+    }
+  }
+
+  // Get user rating
+  async getUserRating(tutorAddress: string) {
+    try {
+      const rating = await this.contract.getUserRating(tutorAddress);
+      return rating.toString();
+    } catch (error) {
+      console.error('Error fetching user rating:', error);
+      throw error;
+    }
+  }
+
+  // Get contract instance for writing (requires signer)
+  getContractWithSigner(signer: ethers.Signer) {
+    const contractAddress = (this.contract as any).target || (this.contract as any).address;
+    return new ethers.Contract(contractAddress, TUTORING_PLATFORM_ABI, signer);
+  }
+
+  // Get contract ABI
+  static getABI() {
+    return TUTORING_PLATFORM_ABI;
+  }
+}
+
+// Initialize contract singleton
+let contractInstance: TutoringPlatformContract | null = null;
+
+export function getContractInstance(): TutoringPlatformContract {
+  if (!contractInstance) {
+    const contractAddress = process.env.SMART_CONTRACT_ADDRESS;
+    const rpcUrl = process.env.BLOCKDAG_RPC_URL || 'http://localhost:8545';
+
+    if (!contractAddress) {
+      throw new Error('SMART_CONTRACT_ADDRESS environment variable not set');
+    }
+
+    contractInstance = new TutoringPlatformContract(contractAddress, rpcUrl);
+  }
+  return contractInstance;
+}

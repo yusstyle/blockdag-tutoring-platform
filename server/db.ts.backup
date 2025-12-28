@@ -1,0 +1,22 @@
+﻿import { drizzle } from "drizzle-orm/better-sqlite3";
+import Database from "better-sqlite3";
+import * as schema from "@shared/schema";
+
+// Get DATABASE_URL from environment
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  console.warn("DATABASE_URL not set. Using in-memory SQLite database.");
+  const sqlite = new Database(":memory:");
+  export const db = drizzle(sqlite, { schema });
+} else if (databaseUrl.startsWith("file:")) {
+  // Remove "file:" prefix for SQLite
+  const filePath = databaseUrl.replace("file:", "");
+  console.log(`Connecting to SQLite database: ${filePath}`);
+  const sqlite = new Database(filePath);
+  export const db = drizzle(sqlite, { schema });
+} else {
+  throw new Error(
+    `Unsupported DATABASE_URL format: ${databaseUrl}. For SQLite, use file:./path.db`,
+  );
+}
